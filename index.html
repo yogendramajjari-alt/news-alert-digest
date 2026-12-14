@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>News Alert Digest</title>
+<meta name="claude:search" content="An interactive 3D workflow of a news alert digest automation with a live preview of the news post being generated at each step. Click any pipeline stage to see its intent and logic, the technical process (Python script, AI tool, trigger, webhook, API key, payload), and a Live Build card that shows the post assembling — from raw channels scrolling in, through dedupe, AI copy, AI image, prices, an email-plus-Slack approval gateway, and the finished published article. A dark neon GTM automation canvas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg0:#060910; --ink:#eef3ff; --muted:#9bacce; --faint:#6f80a6;
+    --card:#0f1830; --card2:#152140; --edge:rgba(130,160,220,.18);
+    --blue:#3d7bff; --cyan:#27e0d6; --violet:#9a6bff; --green:#2bd576; --amber:#ffbe3d; --pink:#ff5a86;
+    --t-gemini:#a479ff; --t-openai:#19c39b; --t-resend:#ff6a3d; --t-wati:#2bd576; --t-slack:#e8508d;
+    --t-python:#4f8bff; --t-generic:#7b8bb0;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Sora',system-ui,sans-serif;color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden;
+    background:
+      radial-gradient(760px 420px at 8% -4%, rgba(27,80,255,.22), transparent 62%),
+      radial-gradient(720px 460px at 100% 2%, rgba(19,185,166,.17), transparent 58%),
+      radial-gradient(680px 520px at 40% 108%, rgba(122,59,255,.17), transparent 60%),
+      var(--bg0)}
+  body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+    background-image:linear-gradient(rgba(120,160,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.045) 1px,transparent 1px);background-size:42px 42px;
+    mask-image:radial-gradient(circle at 50% 18%,#000,transparent 82%)}
+  .wrap{position:relative;z-index:1;max-width:1360px;margin:0 auto;padding:26px 22px 70px}
+
+  header{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:15px}
+  .logo{width:52px;height:52px;border-radius:15px;background:linear-gradient(145deg,var(--blue),var(--cyan));display:grid;place-items:center;
+    box-shadow:0 12px 26px rgba(39,120,255,.45);transform:perspective(500px) rotateX(10deg) rotateY(-10deg)}
+  .logo svg{width:28px;height:28px}
+  h1{font-size:26px;font-weight:700;letter-spacing:-.5px;display:flex;align-items:center;gap:12px;color:#fff}
+  .live{font-size:10.5px;font-weight:600;letter-spacing:.9px;color:#7df5c4;background:rgba(43,213,118,.13);border:1px solid rgba(43,213,118,.4);padding:3px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;text-transform:uppercase}
+  .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green);animation:blink 1.6s infinite}
+  @keyframes blink{50%{opacity:.3}}
+  .sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+  .runbtn{border:0;background:linear-gradient(145deg,var(--blue),var(--violet));color:#fff;font-family:inherit;font-weight:600;font-size:14.5px;padding:14px 24px;border-radius:14px;cursor:pointer;display:inline-flex;align-items:center;gap:10px;box-shadow:0 12px 26px rgba(80,90,255,.4);transition:transform .15s}
+  .runbtn:hover{transform:translateY(-2px)}
+  .runbtn:disabled{opacity:.6;cursor:default;transform:none}
+
+  .progress{height:7px;border-radius:20px;background:rgba(255,255,255,.07);margin:20px 0 6px;overflow:hidden}
+  .progress>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--green));border-radius:20px;transition:width .5s cubic-bezier(.3,.9,.3,1)}
+
+  .legend{display:flex;flex-wrap:wrap;gap:18px;margin:12px 0 24px;padding:13px 18px;background:var(--card);border:1px solid var(--edge);border-radius:14px;font-size:12.5px;color:var(--muted)}
+  .legend b{color:var(--ink);font-weight:600}
+  .ltag{display:inline-flex;align-items:center;gap:7px}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .d-time{background:var(--violet)} .d-state{background:var(--amber)} .d-hook{background:var(--green)}
+
+  .grid{display:grid;grid-template-columns:1fr 460px;gap:24px;align-items:start}
+  @media(max-width:980px){.grid{grid-template-columns:1fr}}
+
+  /* Pipeline — 3D via transforms only (no blur = no lag) */
+  .pipe{display:flex;flex-direction:column;gap:0;perspective:1600px;perspective-origin:50% 0}
+  .stage{position:relative;background:var(--card);border:1px solid var(--edge);border-radius:var(--radius);padding:17px 19px;cursor:pointer;display:flex;gap:16px;align-items:center;
+    transform-style:preserve-3d;transform:rotateX(5deg);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s,background .3s;
+    box-shadow:0 8px 20px rgba(0,0,0,.35);will-change:transform}
+  .stage:hover{transform:rotateX(0) translateZ(30px) translateX(3px);background:var(--card2);border-color:rgba(120,170,255,.45);box-shadow:0 22px 46px rgba(0,0,0,.5)}
+  .stage.active{border-color:rgba(61,123,255,.65);background:var(--card2);box-shadow:0 16px 38px rgba(0,0,0,.5),0 0 0 1px rgba(61,123,255,.45)}
+  .stage.lit{transform:rotateX(0) translateZ(46px) scale(1.025);border-color:var(--cyan);box-shadow:0 26px 56px rgba(0,0,0,.55),0 0 0 2px rgba(39,224,214,.55),0 0 36px rgba(39,224,214,.3)}
+  .num{position:relative;flex:0 0 42px;height:42px;border-radius:12px;background:linear-gradient(145deg,var(--blue),#2a5fd0);color:#fff;font-weight:700;display:grid;place-items:center;font-size:16px;box-shadow:0 6px 14px rgba(39,90,220,.45);transform:translateZ(18px)}
+  .stage.done .num{background:linear-gradient(145deg,var(--green),#17a85a)}
+  .stage.done .num::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:19px;background:linear-gradient(145deg,var(--green),#17a85a);border-radius:12px;animation:pop .3s ease}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+  .emoji{font-size:26px;flex:0 0 auto;width:34px;text-align:center;transform:translateZ(12px)}
+  .s-main{flex:1;min-width:0;transform:translateZ(6px)}
+  .s-title{font-weight:600;font-size:16px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .s-one{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .s-intent{color:var(--cyan);font-size:11.5px;margin-top:4px;font-weight:500}
+  .s-right{flex:0 0 auto;transform:translateZ(14px)}
+  .tool{font-size:11px;font-weight:600;padding:6px 12px;border-radius:20px;white-space:nowrap;color:#fff}
+  .connector{height:28px;display:flex;align-items:center;justify-content:center;margin-left:40px;overflow:hidden}
+  .connector .line{width:2px;height:100%;background:rgba(140,170,255,.2);position:relative;overflow:hidden}
+  .connector .line::after{content:"";position:absolute;left:-1px;top:-45%;width:4px;height:45%;background:linear-gradient(var(--cyan),transparent);opacity:0}
+  .connector.flow .line::after{opacity:1;animation:drop .45s linear}
+  @keyframes drop{from{top:-45%}to{top:120%}}
+  .branch{display:flex;gap:16px}.branch .stage{flex:1}
+  .branch-split{display:flex;align-items:center;justify-content:center;margin-left:40px;height:28px;color:rgba(140,170,255,.4)}
+  .branch-split svg{width:140px;height:28px}
+  @media(max-width:560px){.branch{flex-direction:column;gap:0}}
+
+  /* Right rail — 3 cards */
+  .rail{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--card);border:1px solid var(--edge);border-radius:var(--radius);overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  .c-head{padding:13px 17px;display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--edge);font-size:12px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--cyan)}
+  .c-head .ci{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px}
+  .c-body{padding:15px 17px}
+  /* Step card */
+  .step-title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .intent-box{background:linear-gradient(135deg,rgba(39,224,214,.1),rgba(61,123,255,.07));border:1px solid rgba(39,224,214,.22);border-radius:11px;padding:11px 13px;margin-bottom:11px}
+  .intent-box .lbl{color:var(--cyan)}
+  .lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--faint);margin-bottom:5px}
+  .val{font-size:13px;color:#d7e1f7}.val b{color:#fff}
+  .val code{font-family:'JetBrains Mono',monospace;font-size:11.5px;background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px;color:var(--cyan)}
+  /* Process card */
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.06);color:#cdd9f3;border:1px solid var(--edge)}
+  .chip.key{background:rgba(255,190,61,.12);color:#ffcf6e;border-color:rgba(255,190,61,.3)}
+  .chip.hook{background:rgba(43,213,118,.12);color:#7df5b4;border-color:rgba(43,213,118,.3)}
+  .chip.script{background:rgba(79,139,255,.12);color:#9cc0ff;border-color:rgba(79,139,255,.3)}
+  .chip.na{color:var(--faint)}
+  pre{background:rgba(3,8,20,.8);color:#cfe0ff;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.55;padding:12px 13px;border-radius:10px;overflow:auto;border:1px solid rgba(120,160,255,.16);max-height:170px}
+
+  /* Live build card */
+  .build .c-body{padding:14px}
+  #cBuild{transition:opacity .22s ease}
+  .screen{background:#0a1123;border:1px solid rgba(120,160,255,.18);border-radius:12px;overflow:hidden;min-height:330px;position:relative;animation:scrfade .32s ease}
+  @keyframes scrfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .scr-bar{display:flex;align-items:center;gap:6px;padding:8px 11px;background:#0e1730;border-bottom:1px solid rgba(120,160,255,.14);font-size:10.5px;color:var(--faint)}
+  .scr-bar .b{width:8px;height:8px;border-radius:50%}
+  .scr-bar .url{margin-left:8px;font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,.06);padding:2px 9px;border-radius:6px;color:#9fb4e0}
+  .scr-in{padding:12px 13px}
+  /* scraping ticker */
+  .ticker{height:250px;overflow:hidden;position:relative;mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+  .track{display:flex;flex-direction:column;gap:7px;animation:marq 7s linear infinite}
+  .feedrow{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#c3d2f0;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,255,.1);border-radius:8px;padding:7px 9px}
+  .src{font-size:9px;font-weight:700;padding:2px 6px;border-radius:5px;color:#071021;flex:0 0 auto}
+  @keyframes marq{from{transform:translateY(0)}to{transform:translateY(-50%)}}
+  .caption{font-size:11px;color:var(--faint);text-align:center;margin-top:9px}
+  /* sort */
+  .counter{font-size:13px;text-align:center;margin-bottom:11px;color:#dce6fb}.counter b{color:var(--cyan);font-size:16px}
+  .sortrow{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(120,160,255,.1);margin-bottom:6px;color:#c9d6f2}
+  .sortrow.dup{opacity:.45;text-decoration:line-through}
+  .lane{margin-left:auto;font-size:9px;font-weight:700;padding:2px 7px;border-radius:5px;background:rgba(61,123,255,.2);color:#a8c4ff}
+  /* post */
+  .banner{height:96px;border-radius:9px;position:relative;overflow:hidden;background:linear-gradient(135deg,#0f2d6b,#123f8f 45%,#0c6f67);display:flex;align-items:flex-end;padding:9px 11px;animation:fadeup .5s ease}
+  .banner svg{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+  .banner .bcap{position:relative;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);line-height:1.25}
+  .banner .btag{position:absolute;top:7px;right:8px;font-size:8.5px;font-weight:700;background:rgba(0,0,0,.35);color:#9ff5c9;padding:2px 7px;border-radius:5px}
+  .skel{height:96px;border-radius:9px;background:repeating-linear-gradient(135deg,#0e1830,#0e1830 10px,#121f3c 10px,#121f3c 20px);display:grid;place-items:center;color:var(--faint);font-size:11px}
+  .ph{font-size:16px;font-weight:700;color:#fff;margin:12px 0 7px;line-height:1.3;animation:fadeup .4s ease;min-height:21px}
+  .ph.type::after{content:"▌";color:var(--cyan);font-weight:400;animation:cursor .8s steps(1) infinite}
+  @keyframes cursor{50%{opacity:0}}
+  .pline{height:7px;border-radius:4px;background:rgba(255,255,255,.1);margin:6px 0}
+  .pline.s{width:92%}.pline.m{width:78%}.pline.sh{width:55%}
+  .prices{margin-top:10px;border:1px solid rgba(120,160,255,.18);border-radius:9px;overflow:hidden;animation:fadeup .4s ease}
+  .prices .ph2{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--amber);padding:6px 9px;background:rgba(255,190,61,.08)}
+  .prow{display:flex;justify-content:space-between;font-size:11px;padding:5px 9px;border-top:1px solid rgba(120,160,255,.1);color:#cfdcf6}
+  .prow .up{color:var(--green)}.prow .dn{color:var(--pink)}
+  /* approval overlay */
+  .appbar{display:flex;gap:7px;margin-top:11px}
+  .appchip{flex:1;text-align:center;font-size:11px;font-weight:600;padding:8px;border-radius:9px}
+  .appchip.sl{background:rgba(232,80,141,.14);color:#ff9bc2;border:1px solid rgba(232,80,141,.35)}
+  .appchip.em{background:rgba(255,106,61,.14);color:#ffb093;border:1px solid rgba(255,106,61,.35)}
+  .stamp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  .stamp span{border:3px solid var(--green);color:var(--green);font-weight:800;font-size:19px;letter-spacing:2px;padding:7px 16px;border-radius:9px;transform:rotate(-11deg);text-transform:uppercase;box-shadow:0 0 22px rgba(43,213,118,.35);background:rgba(10,20,20,.4)}
+  .livebadge{position:absolute;top:9px;right:10px;font-size:9px;font-weight:800;letter-spacing:.6px;color:#071021;background:var(--green);padding:3px 9px;border-radius:6px;box-shadow:0 0 14px rgba(43,213,118,.6)}
+  /* email + wa mocks */
+  .mailhead{font-size:11px;color:#aebce0;border-bottom:1px solid rgba(120,160,255,.14);padding-bottom:8px;margin-bottom:10px}
+  .mailhead b{color:#fff}
+  .wabubble{background:#0c2a1c;border:1px solid rgba(43,213,118,.3);border-radius:12px;border-top-left-radius:3px;padding:10px;max-width:92%}
+  .wameta{font-size:9px;color:#7fd9a6;margin-top:6px;text-align:right}
+  /* metrics */
+  .metric{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .metric .mk{font-size:11px;color:#c3d2f0;width:74px}
+  .mbar{flex:1;height:9px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+  .mbar>span{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+  .mv{font-size:11px;font-weight:700;color:var(--cyan);width:40px;text-align:right}
+  @keyframes fadeup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(170%);background:linear-gradient(135deg,#0d1730,#132146);color:#fff;padding:14px 20px;border-radius:14px;box-shadow:0 20px 44px rgba(0,0,0,.55),0 0 0 1px rgba(120,170,255,.22);font-size:13px;max-width:92vw;z-index:50;transition:transform .4s cubic-bezier(.2,.9,.2,1);display:flex;align-items:center;gap:11px}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #toast .tdot{width:10px;height:10px;border-radius:50%;background:var(--cyan);flex:0 0 auto;box-shadow:0 0 10px var(--cyan)}
+  #toast b{font-weight:600}
+  .foot{text-align:center;color:var(--faint);font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4.8a2 2 0 0 1-1.7-3l1.3-2.2"/><path d="M12 2.8l2.7 4.7H9.3z"/><path d="M19.2 13.8l1.3 2.2a2 2 0 0 1-1.7 3H14"/><path d="M4.4 11.6L6.9 7.3M14 19l2.6-4.5M9.5 7.3l-2.3 4M16.8 14.5H21"/></svg></div>
+      <div>
+        <h1>News Alert Digest <span class="live">Live</span></h1>
+        <div class="sub">Click any stage — the right side shows the step, the process, and the post being built.</div>
+      </div>
+    </div>
+    <button class="runbtn" id="run"><span>▶</span> Run the pipeline</button>
+  </header>
+
+  <div class="progress"><span id="bar"></span></div>
+
+  <div class="legend">
+    <span class="ltag"><span class="dot d-time"></span><b>Time trigger</b> — a schedule fires it</span>
+    <span class="ltag"><span class="dot d-state"></span><b>State trigger</b> — a status change fires it</span>
+    <span class="ltag"><span class="dot d-hook"></span><b>Webhook trigger</b> — an outside event posts in</span>
+    <span class="ltag" style="margin-left:auto;color:var(--cyan)"><b>Tip:</b> press Run to watch one edition build itself</span>
+  </div>
+
+  <div class="grid">
+    <div class="pipe" id="pipe"></div>
+    <div class="rail">
+      <div class="card">
+        <div class="c-head"><span class="ci" style="background:rgba(39,224,214,.15)">①</span> Step — what we're doing</div>
+        <div class="c-body" id="cStep"></div>
+      </div>
+      <div class="card">
+        <div class="c-head"><span class="ci" style="background:rgba(79,139,255,.15)">②</span> Process — how it runs</div>
+        <div class="c-body" id="cProcess"></div>
+      </div>
+      <div class="card build">
+        <div class="c-head"><span class="ci" style="background:rgba(232,80,141,.15)">③</span> Live build — the post forming</div>
+        <div class="c-body" id="cBuild"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">News Alert Digest · a GTM automation walkthrough · AI copywriter · AI image · email + Slack guardrail · email + WhatsApp delivery</div>
+</div>
+
+<div id="toast"><span class="tdot"></span><span id="toastText"></span></div>
+
+<script>
+const TOOLCOLOR={
+  "AI Copywriter":"var(--t-gemini)","AI Image":"var(--t-openai)","Email API":"var(--t-resend)",
+  "WhatsApp API":"var(--t-wati)","Email + Slack":"var(--t-slack)","Ingestion bots":"var(--t-python)",
+  "Classifier":"var(--t-python)","Price feed":"var(--amber)","Publisher":"var(--blue)","Event bus":"var(--green)"
+};
+const STAGES=[
+  {n:1,emoji:"🛰️",title:"Ingest the signal",tool:"Ingestion bots",ttype:"time",script:"collector.py",
+   one:"Daily bots pull every relevant story + price into one place.",
+   intent:"Never miss a story — cast a wide net once a day so the desk starts from everything.",
+   logic:"A schedule wakes <code>collector.py</code>, which fans out to every source in parallel, normalises each item to one shape, and writes it to the queue as <b>PENDING</b>.",
+   trig:"Schedule — 07:00 daily",hook:null,key:null,
+   payload:`// schedule → collector.py\n{ "sources": ["rss:40k","social","forums","prices"],\n  "normalised": {"title","url","text","source"},\n  "saved_as": "PENDING" }`,
+   runline:"Bots ingest every channel into one queue"},
+  {n:2,emoji:"🧠",title:"Clean &amp; segregate",tool:"Classifier",ttype:"state",script:"classify.py",
+   one:"Drop duplicates, read the mood, sort each item by topic.",
+   intent:"Turn noise into signal — only unique, correctly-filed stories reach a writer.",
+   logic:"<code>classify.py</code> drops repeats (same URL or ≥85% alike), scores sentiment on-device, then routes each item to a topic lane that decides the voice used next.",
+   trig:"Runs when ingestion finishes",hook:null,key:null,
+   payload:`{ "in": 812, "unique": 134,\n  "routed": {"markets":61,"policy":33,"tech":40} }`,
+   runline:"812 → 134 unique, routed into topic lanes"},
+  {n:3,emoji:"✍️",title:"Write the copy",tool:"AI Copywriter",ttype:"state",script:"compose.py",
+   one:"The AI writer drafts the edition — grounded on a house-style brain.",
+   intent:"Sound human and on-brand every time, with no one writing from scratch.",
+   logic:"<code>compose.py</code> loads a house-style knowledge base (persona, glossary, tone-per-lane, past editions, banned-words rulebook) and passes it with the story to the AI writer — grounding, not fine-tuning.",
+   trig:"Fires per selected story",hook:null,key:"AI_WRITER_API_KEY",
+   payload:`// AI writer output\n{ "headline":"Crude oil jumps — will your rate follow?",\n  "subject":"Your scrap rate is about to move",\n  "image_note":"oil barrels + recycled flakes banner" }`,
+   runline:"AI writer drafts the article + an image note"},
+  {n:4,emoji:"🎨",title:"Generate the image",tool:"AI Image",ttype:"state",script:"render_image.py",
+   one:"The image note becomes one banner, reused everywhere.",
+   intent:"One striking on-brand visual per edition — made once, not three times.",
+   logic:"<code>render_image.py</code> sends the writer's image note to the AI image model, applies the brand overlay, and saves one asset with one URL used by the post, the email and the WhatsApp.",
+   trig:"Fires when the image note is ready",hook:null,key:"AI_IMAGE_API_KEY",
+   payload:`POST /v1/images/generations\n{ "prompt":"oil barrels + recycled flakes banner",\n  "size":"1536x640" }\n→ { "url":"cdn.example/edition.png" }`,
+   runline:"AI image model makes one banner → reused everywhere"},
+  {n:5,emoji:"📈",title:"Attach live prices",tool:"Price feed",ttype:"state",script:"prices.py",
+   one:"Today's commodity prices make the edition actionable.",
+   intent:"Give readers a reason to open it daily — numbers they trade on, not just news.",
+   logic:"<code>prices.py</code> formats the morning price feed into a compact “Today's prices” block and slots it into the assembled edition.",
+   trig:"Attached during assembly",hook:null,key:null,
+   payload:`{ "as_of":"2026-12-15",\n  "prices":[{"item":"PET scrap","rate":"₹38/kg","chg":"+2%"},\n            {"item":"Aluminium","rate":"₹168/kg","chg":"-1%"}] }`,
+   runline:"Live prices attached → the edition is actionable"},
+  {n:6,emoji:"🛡️",title:"Human guardrail",tool:"Email + Slack",ttype:"hook",script:"guardrail.py",
+   one:"A person approves via Email + Slack — a webhook sends the verdict.",
+   intent:"Nothing wrong ever ships — one human look stands between machine and audience.",
+   logic:"<code>guardrail.py</code> posts the full preview to a <b>Slack</b> channel (Slack API) and <b>emails</b> the reviewer (Email API), each with an Approve/Reject link. The click hits a <b>webhook trigger</b> at <code>/approval-webhook</code>; on Approve it pushes straight to publishing.",
+   trig:"Reviewer clicks Approve / Reject",hook:"POST /approval-webhook",key:"SLACK_API_KEY · EMAIL_API_KEY",
+   payload:`// click → /approval-webhook (webhook trigger)\n{ "edition_id":"edition-2026-12-15",\n  "channels":["slack","email"],\n  "action":"approve", "on_approve":"→ publish now" }`,
+   runline:"Preview → Slack + email → Approve webhook → auto-publish"},
+  {n:7,emoji:"🚀",title:"Publish",tool:"Publisher",ttype:"state",script:"publish.py",
+   one:"On approval, the edition goes live instantly.",
+   intent:"The second a human says yes, the edition is public — no manual upload.",
+   logic:"The Approve webhook calls <code>publish.py</code>, which pushes the edition live and flips its status to LIVE — the event the two deliveries listen for.",
+   trig:"Fires the instant Approve arrives",hook:null,key:null,
+   payload:`{ "edition_id":"edition-2026-12-15",\n  "url":"news.example/crude-oil-jumps",\n  "status":"LIVE" }`,
+   runline:"Approve webhook → publish.py → edition is LIVE"},
+  {n:8,emoji:"📧",title:"Email delivery",tool:"Email API",ttype:"state",branch:true,script:"send_email.py",
+   one:"AI-written email copy + the same banner, to subscribers.",
+   intent:"Reach every inbox the moment it's live, in an email-shaped read.",
+   logic:"<code>send_email.py</code> takes the email version of the copy, drops in the same banner, and sends a broadcast via the Email API with one-click unsubscribe.",
+   trig:"Fires on the publish event",hook:"→ /email-events",key:"EMAIL_API_KEY",
+   payload:`POST /broadcasts\n{ "from":"News Alert <news@example>",\n  "audience":"subscribers", "html":"<img banner> …copy…" }`,
+   runline:"Email API sends the broadcast (same banner)"},
+  {n:9,emoji:"💬",title:"WhatsApp delivery",tool:"WhatsApp API",ttype:"state",branch:true,script:"send_wa.py",
+   one:"AI-written short copy + the same banner, to subscribers.",
+   intent:"Meet readers where they already are — a glanceable WhatsApp alert.",
+   logic:"<code>send_wa.py</code> uses the short version and sends an approved template with the same banner as media, rate-limited, via the WhatsApp API.",
+   trig:"Fires on the publish event",hook:"inbound-reply webhook",key:"WHATSAPP_API_KEY",
+   payload:`POST /messages/templates\n{ "template":"news_alert_edition",\n  "media_url":"…same banner…" }`,
+   runline:"WhatsApp API sends the template (same banner)"},
+  {n:10,emoji:"📊",title:"Measure &amp; learn",tool:"Event bus",ttype:"hook",script:"metrics.py",
+   one:"Delivery events stream back and sharpen tomorrow's edition.",
+   intent:"Every edition a little better than the last — let the data decide.",
+   logic:"Email + WhatsApp post events to <code>metrics.py</code>: sent → delivered → opened → clicked/read, signature-verified and de-duped, rolled up per lane to tune tomorrow's subject lines and timing.",
+   trig:"Fires as recipients act",hook:"POST /delivery-events",key:null,
+   payload:`// delivery → /delivery-events\n{ "type":"opened","id":"e_9a2…","to":"reader@co.com" }`,
+   runline:"Events report delivered / opened / read → tune next edition"}
+];
+
+// ---- left pipeline ----
+const pipe=document.getElementById('pipe'),bar=document.getElementById('bar');
+const tdot={time:'d-time',state:'d-state',hook:'d-hook'};
+const SPLIT=`<svg viewBox="0 0 140 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M70 0v7"/><path d="M70 7H18M70 7h52"/><path d="M18 7v14M122 7v14"/><path d="M13 17l5 5 5-5M117 17l5 5 5-5"/></svg>`;
+function card(s){const col=TOOLCOLOR[s.tool]||'var(--t-generic)';
+  return `<div class="stage" data-n="${s.n}" id="stage-${s.n}"><div class="num">${s.n}</div><div class="emoji">${s.emoji}</div>
+    <div class="s-main"><div class="s-title">${s.title} <span class="dot ${tdot[s.ttype]}"></span></div><div class="s-one">${s.one}</div>
+    <div class="s-intent">🎯 ${s.intent.split('—')[0]}</div></div>
+    <div class="s-right"><span class="tool" style="background:${col}">${s.tool}</span></div></div>`;}
+let html='',i=0;
+while(i<STAGES.length){const s=STAGES[i];
+  if(s.branch){const t=STAGES[i+1];if(i>0)html+=`<div class="branch-split" id="c-${s.n}">${SPLIT}</div>`;html+=`<div class="branch">${card(s)}${card(t)}</div>`;i+=2;}
+  else{if(i>0)html+=`<div class="connector" id="c-${s.n}"><div class="line"></div></div>`;html+=card(s);i++;}}
+pipe.innerHTML=html;
+
+function esc(x){return x.replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ---- right rail render ----
+function renderStep(s){
+  document.getElementById('cStep').innerHTML=
+    `<div class="step-title">${s.emoji} ${s.title}</div>`+
+    `<div class="intent-box"><div class="lbl">🎯 Intent</div><div class="val">${s.intent}</div></div>`+
+    `<div class="lbl">🧩 Logic</div><div class="val">${s.logic}</div>`;
+}
+function renderProcess(s){
+  document.getElementById('cProcess').innerHTML=
+    `<div class="chips"><span class="chip script">🐍 ${s.script}</span><span class="chip">🧰 ${s.tool}</span>`+
+    (s.key?`<span class="chip key">🔑 ${s.key}</span>`:`<span class="chip na">🔑 no key</span>`)+
+    (s.hook?`<span class="chip hook">🔗 ${esc(s.hook)}</span>`:`<span class="chip na">🔗 no webhook</span>`)+
+    `</div><div class="lbl">⚡ Trigger</div><div class="val" style="margin-bottom:10px">${s.trig}</div>`+
+    `<div class="lbl">📦 Sample payload</div><pre>${esc(s.payload)}</pre>`;
+}
+
+// ---- Live build (the post forming) ----
+const SRC=[["Reuters","#ff8a3d"],["PTI","#4f8bff"],["Mint","#27e0d6"],["ET","#a479ff"],["BBC","#ff5a86"],["Bloomberg","#2bd576"],["r/recycling","#ffbe3d"],["Gov Gazette","#19c39b"],["TradeWire","#8ab4ff"]];
+const HEADS=["Crude oil jumps 4% on supply cut","New EPR targets notified for FY27","Aluminium scrap tightens in south","Battery recyclers add 2 GWh capacity","PET flake demand climbs in Q4","Steel billet imports slow","Policy: plastic credits go live","D2C brand fined for non-compliance","Copper edges up on China demand"];
+function feedRows(){let r='';for(let k=0;k<2;k++){HEADS.forEach((h,idx)=>{const s=SRC[idx%SRC.length];r+=`<div class="feedrow"><span class="src" style="background:${s[1]}">${s[0]}</span>${h}</div>`;});}return r;}
+const BANNERSVG=`<svg viewBox="0 0 300 100" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#1b50ff"/><stop offset="1" stop-color="#13b9a6"/></linearGradient></defs><circle cx="245" cy="30" r="40" fill="#ffffff" opacity=".12"/><circle cx="60" cy="88" r="34" fill="#ffffff" opacity=".08"/><path d="M0 70 Q80 40 160 62 T300 55" stroke="#ffffff" stroke-opacity=".25" stroke-width="2" fill="none"/></svg>`;
+function postInner(o){ // o: {image, prices, live}
+  const img = o.image ? `<div class="banner">${BANNERSVG}<span class="btag">AI image</span><span class="bcap">Crude oil jumps — will your rate follow?</span></div>`
+                      : `<div class="skel">banner pending…</div>`;
+  const head = o.type ? `<div class="ph type" data-full="Crude oil jumps — will your scrap rate follow?"></div>` : `<div class="ph">Crude oil jumps — will your scrap rate follow?</div>`;
+  const body = `${head}<div class="pline s"></div><div class="pline m"></div><div class="pline sh"></div>`;
+  const prices = o.prices ? `<div class="prices"><div class="ph2">Today's prices</div><div class="prow"><span>PET bottle scrap</span><span class="up">₹38/kg ▲2%</span></div><div class="prow"><span>Aluminium scrap</span><span class="dn">₹168/kg ▼1%</span></div></div>`:'';
+  const live = o.live ? `<span class="livebadge">● LIVE</span>`:'';
+  return `${live}${img}${body}${prices}`;
+}
+function screen(url,inner){return `<div class="screen"><div class="scr-bar"><span class="b" style="background:#ff5f57"></span><span class="b" style="background:#febc2e"></span><span class="b" style="background:#28c840"></span><span class="url">${url}</span></div><div class="scr-in">${inner}</div></div>`;}
+
+let typeTimer=null;
+function typeHeadline(){
+  const el=document.querySelector('#cBuild .ph.type'); if(!el)return;
+  const full=el.getAttribute('data-full'); el.textContent=''; let i=0;
+  clearInterval(typeTimer);
+  typeTimer=setInterval(()=>{el.textContent=full.slice(0,++i); if(i>=full.length){clearInterval(typeTimer); el.classList.remove('type');}},26);
+}
+function renderBuild(n){
+  clearInterval(typeTimer);
+  const el=document.getElementById('cBuild'); let h='';
+  if(n===1){
+    h=screen('ingesting 40k+ sources…',`<div class="ticker"><div class="track">${feedRows()}</div></div>`)+`<div class="caption">All channels streaming in at once — not one by one</div>`;
+  }else if(n===2){
+    h=screen('deduplicate + classify',`<div class="counter">812 ingested → <b>134 unique</b></div>
+      <div class="sortrow">Crude oil jumps 4% on supply cut<span class="lane">markets</span></div>
+      <div class="sortrow dup">Crude oil jumps 4% (reprint)<span class="lane">dup</span></div>
+      <div class="sortrow">New EPR targets notified FY27<span class="lane">policy</span></div>
+      <div class="sortrow">Battery recyclers add 2 GWh<span class="lane">tech</span></div>
+      <div class="sortrow dup">EPR targets notified (syndicated)<span class="lane">dup</span></div>`)+`<div class="caption">Duplicates struck out · survivors routed to lanes</div>`;
+  }else if(n===3){
+    h=screen('drafting edition…',postInner({image:false,prices:false,type:true}))+`<div class="caption">AI writer fills the headline + body (image note queued)</div>`;
+  }else if(n===4){
+    h=screen('image generated',postInner({image:true,prices:false}))+`<div class="caption">One banner generated → reused in every channel</div>`;
+  }else if(n===5){
+    h=screen('prices attached',postInner({image:true,prices:true}))+`<div class="caption">Edition is now a full, tradeable post</div>`;
+  }else if(n===6){
+    h=screen('awaiting approval',postInner({image:true,prices:true})+`<div class="appbar"><div class="appchip sl">Slack · Approve/Reject</div><div class="appchip em">Email · Approve/Reject</div></div>`)+`<div class="caption">Sent to a human on Slack + email · webhook waits</div>`;
+  }else if(n===7){
+    h=screen('news.example',postInner({image:true,prices:true,live:true}))+`<div class="caption">Approve webhook fired → published LIVE</div>`;
+  }else if(n===8){
+    h=screen('subscriber inbox',`<div class="mailhead"><b>From:</b> News Alert &lt;news@example&gt;<br><b>Subject:</b> Your scrap rate is about to move</div>${postInner({image:true,prices:false})}`)+`<div class="caption">Same banner, email-shaped copy, via Email API</div>`;
+  }else if(n===9){
+    h=screen('WhatsApp',`<div class="wabubble"><div class="banner" style="height:72px">${BANNERSVG}<span class="bcap" style="font-size:11px">Crude oil jumps — will your rate follow?</span></div><div style="font-size:11.5px;margin-top:8px;color:#dcfce9">📰 Today's alert is live. Tap to read →</div><div class="wameta">delivered ✓✓</div></div>`)+`<div class="caption">Same banner, short copy, via WhatsApp API</div>`;
+  }else{
+    h=screen('analytics',`<div class="metric"><span class="mk">Delivered</span><div class="mbar"><span style="width:98%"></span></div><span class="mv">98%</span></div>
+      <div class="metric"><span class="mk">Opened</span><div class="mbar"><span style="width:52%"></span></div><span class="mv">52%</span></div>
+      <div class="metric"><span class="mk">Clicked</span><div class="mbar"><span style="width:21%"></span></div><span class="mv">21%</span></div>
+      <div class="metric"><span class="mk">WA read</span><div class="mbar"><span style="width:74%"></span></div><span class="mv">74%</span></div>`)+`<div class="caption">Rolled up per lane → tunes tomorrow's edition</div>`;
+  }
+  el.style.opacity=0; el.innerHTML=h;
+  requestAnimationFrame(()=>{el.style.opacity=1;});
+  if(n===3) typeHeadline();
+}
+
+function select(n){
+  const s=STAGES.find(x=>x.n===n);
+  document.querySelectorAll('.stage').forEach(e=>e.classList.toggle('active',+e.dataset.n===n));
+  renderStep(s); renderProcess(s); renderBuild(n);
+}
+pipe.addEventListener('click',e=>{const c=e.target.closest('.stage');if(c)select(+c.dataset.n);});
+select(1);
+
+// ---- run ----
+const toast=document.getElementById('toast'),toastText=document.getElementById('toastText');
+let running=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function showToast(t){toastText.innerHTML=t;toast.classList.add('show');}
+async function runFlow(){
+  if(running)return;running=true;
+  const btn=document.getElementById('run');btn.disabled=true;btn.innerHTML='<span>●</span> Running…';
+  document.querySelectorAll('.stage').forEach(e=>e.classList.remove('done','lit'));bar.style.width='0';
+  let step=0;
+  for(const s of STAGES){
+    const el=document.getElementById('stage-'+s.n),conn=document.getElementById('c-'+s.n);
+    if(conn){conn.classList.add('flow');await wait(280);conn.classList.remove('flow');}
+    el.classList.add('lit');select(s.n);el.scrollIntoView({behavior:'smooth',block:'center'});
+    showToast(`<span class="tdot"></span><b>${s.n>9?10:s.n}. ${s.title.replace('&amp;','&')}</b> — ${s.runline}`);
+    await wait(1400);
+    el.classList.remove('lit');el.classList.add('done');step++;bar.style.width=(step/STAGES.length*100)+'%';
+    await wait(180);
+  }
+  showToast('<span class="tdot" style="background:var(--green);box-shadow:0 0 10px var(--green)"></span><b>Edition delivered.</b> One signal → written, approved, published, emailed, messaged — and measured.');
+  await wait(3200);toast.classList.remove('show');
+  btn.disabled=false;btn.innerHTML='<span>▶</span> Run again';running=false;
+}
+document.getElementById('run').addEventListener('click',runFlow);
+</script>
+</body>
+</html>
